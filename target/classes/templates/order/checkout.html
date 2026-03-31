@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Thanh toán - BookPlace</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        .checkout-section {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 2rem;
+        }
+        
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .form-group label {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+        
+        .form-control, .form-select {
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 0.5rem;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        .order-summary {
+            background: linear-gradient(135deg, var(--light-bg) 0%, white 100%);
+            border-radius: 1rem;
+            padding: 1.5rem;
+        }
+        
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+        
+        .summary-item-product {
+            flex-grow: 1;
+        }
+        
+        .summary-item-product h6 {
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 0.25rem;
+        }
+        
+        .summary-item-product p {
+            font-size: 0.875rem;
+            color: var(--muted-text);
+            margin: 0;
+        }
+        
+        .summary-item-price {
+            text-align: right;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            font-size: 0.95rem;
+        }
+        
+        .price-row.total {
+            border-top: 2px solid var(--border-color);
+            border-bottom: 2px solid var(--border-color);
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        
+        .price-row.final {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 800;
+        }
+        
+        .price-row.discount {
+            color: var(--success-color);
+            font-weight: 600;
+        }
+        
+        .coupon-input-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .coupon-input-group input {
+            flex-grow: 1;
+        }
+        
+        .coupon-input-group button {
+            width: 120px;
+        }
+        
+        .payment-method {
+            display: flex;
+            align-items: center;
+            padding: 1.25rem;
+            border: 2px solid var(--border-color);
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-bottom: 1rem;
+        }
+        
+        .payment-method:hover {
+            border-color: var(--primary-color);
+            background-color: rgba(99, 102, 241, 0.05);
+        }
+        
+        .payment-method input[type="radio"] {
+            margin-right: 1rem;
+            cursor: pointer;
+        }
+        
+        .payment-method.active {
+            border-color: var(--primary-color);
+            background-color: rgba(99, 102, 241, 0.1);
+        }
+        
+        .coupon-tag {
+            background: linear-gradient(135deg, var(--success-color) 0%, #059669 100%);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 0.5rem;
+        }
+        
+        .empty-cart {
+            text-align: center;
+            padding: 3rem 2rem;
+        }
+        
+        .empty-cart i {
+            font-size: 4rem;
+            color: var(--muted-text);
+            opacity: 0.5;
+            margin-bottom: 1rem;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        
+        .button-group button, .button-group a {
+            flex: 1;
+            padding: 1rem;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="~{fragments/navbar :: body}"></div>
+
+    <div class="container py-5" th:if="${cartItems != null && cartItems.size() > 0}">
+        <h1 class="mb-4"><i class="fas fa-credit-card"></i> Thanh toán</h1>
+
+        <form method="post" th:action="@{/order/create}" class="row g-4">
+            <!-- Left Column: Delivery & Payment Info -->
+            <div class="col-lg-7">
+                <!-- Delivery Information -->
+                <div class="checkout-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-truck"></i> Thông tin giao hàng
+                    </h3>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="fullName" class="form-label">Họ và tên *</label>
+                            <input type="text" class="form-control" id="fullName" name="fullName" 
+                                   placeholder="Nhập họ và tên đầy đủ" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email *</label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   placeholder="Nhập email của bạn" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label">Số điện thoại *</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" 
+                                   placeholder="Nhập số điện thoại" pattern="[0-9]{10,15}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tỉnh/Thành phố</label>
+                            <input type="text" class="form-control" placeholder="Chọn tỉnh/thành phố">
+                        </div>
+                        <div class="col-12">
+                            <label for="address" class="form-label">Địa chỉ chi tiết *</label>
+                            <textarea class="form-control" id="address" name="address" rows="3" 
+                                      placeholder="Nhập địa chỉ giao hàng đầy đủ" required></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Method -->
+                <div class="checkout-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-wallet"></i> Hình thức thanh toán
+                    </h3>
+                    
+                    <div class="payment-method active">
+                        <input type="radio" name="paymentMethod" id="paymentCOD" value="COD" checked 
+                               onchange="document.querySelector('.payment-method').classList.add('active'); document.getElementById('payment-bank').classList.remove('active');">
+                        <label for="paymentCOD" style="cursor: pointer; margin: 0; flex-grow: 1;">
+                            <strong><i class="fas fa-money-bill-wave"></i> Thanh toán khi nhận hàng (COD)</strong>
+                            <p class="text-muted mb-0">Thanh toán trực tiếp cho người giao hàng</p>
+                        </label>
+                    </div>
+
+                    <div id="payment-bank" class="payment-method">
+                        <input type="radio" name="paymentMethod" id="paymentBank" value="BANK_TRANSFER"
+                               onchange="document.querySelector('.payment-method.active').classList.remove('active'); this.parentElement.classList.add('active');">
+                        <label for="paymentBank" style="cursor: pointer; margin: 0; flex-grow: 1;">
+                            <strong><i class="fas fa-university"></i> Chuyển khoản qua VNPay</strong>
+                            <p class="text-muted mb-0">Quét QR code hoặc nhập thông tin chuyển khoản</p>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Order Summary -->
+            <div class="col-lg-5">
+                <!-- Order Summary -->
+                <div class="order-summary">
+                    <h3 class="section-title mb-3">
+                        <i class="fas fa-receipt"></i> Tóm tắt đơn hàng
+                    </h3>
+
+                    <!-- Order Items -->
+                    <div th:each="item : ${cartItems}" class="summary-item">
+                        <div class="summary-item-product">
+                            <h6 th:text="${item.product.name}"></h6>
+                            <p>
+                                <span th:text="${formatVND.formatVND(item.product.price)}"></span>₫
+                                × <span th:text="${item.quantity}"></span>
+                            </p>
+                        </div>
+                        <div class="summary-item-price">
+                            <span th:text="${formatVND.formatVND(item.product.price * item.quantity)}"></span>₫
+                        </div>
+                    </div>
+
+                    <!-- Coupon Section -->
+                    <div class="mt-3">
+                        <label class="form-label fw-bold mb-2">
+                            <i class="fas fa-ticket-alt"></i> Mã giảm giá
+                        </label>
+                        <div class="coupon-input-group">
+                            <input type="text" class="form-control" id="couponCode" name="couponCode"
+                                   th:value="${couponCode}" placeholder="Nhập mã giảm giá...">
+                            <button type="button" class="btn btn-outline-primary" id="checkCouponBtn">
+                                <i class="fas fa-check"></i> Kiểm tra
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#couponModal">
+                                <i class="fas fa-box"></i> Kho mã
+                            </button>
+                        </div>
+                        <small id="couponMsg" class="form-text text-muted"></small>
+                        <div id="appliedCoupon" th:if="${couponCode}">
+                            <span class="coupon-tag">✓ <span th:text="${couponCode}"></span></span>
+                        </div>
+                    </div>
+
+                    <!-- Price Summary -->
+                    <div class="mt-4">
+                        <div class="price-row">
+                            <span>Tổng cộng:</span>
+                            <span id="totalAmountSpan" th:text="${formatVND.formatVND(totalAmount)}"></span>₫
+                        </div>
+                        <div id="discountRow" class="price-row discount" th:classappend="${discountAmount > 0} ? '' : 'd-none'">
+                            <span><i class="fas fa-minus-circle"></i> Giảm giá:</span>
+                            <span>-<span id="discountAmountSpan" th:text="${formatVND.formatVND(discountAmount)}"></span>₫</span>
+                        </div>
+                        <div id="finalRow" class="price-row final" th:classappend="${discountAmount > 0} ? '' : 'd-none'">
+                            <span><i class="fas fa-check-circle"></i> Tổng thanh toán:</span>
+                            <span><span id="finalAmountSpan" th:text="${formatVND.formatVND(finalAmount)}"></span>₫</span>
+                        </div>
+                    </div>
+
+                    <!-- Order Button -->
+                    <div class="button-group">
+                        <a th:href="@{/cart}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left"></i> Quay lại
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-check-circle"></i> Xác nhận đơn hàng
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Coupon Modal -->
+        <div class="modal fade" id="couponModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-light border-bottom">
+                        <h5 class="modal-title">
+                            <i class="fas fa-gift"></i> Kho mã giảm giá khả dụng
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div th:if="${validCoupons == null || validCoupons.isEmpty()}" class="alert alert-info">
+                            <i class="fas fa-inbox"></i> Bạn không có mã khả dụng lúc này
+                        </div>
+                        <div th:each="cp : ${validCoupons}">
+                            <div class="card mb-2 border" style="cursor: pointer;" onclick="selectCoupon(this, '[[${cp.code}]]')">
+                                <div class="card-body p-3 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="fw-bold mb-1">
+                                            <i class="fas fa-tag"></i> <span th:text="${cp.code}"></span>
+                                        </h6>
+                                        <small class="text-muted" th:text="${cp.description}"></small>
+                                        <div class="mt-2">
+                                            <span class="badge bg-warning" th:if="${cp.discountType.name() == 'PERCENTAGE'}">
+                                                <span th:text="${cp.discountValue + '%'}"></span> OFF
+                                            </span>
+                                            <span class="badge bg-warning" th:if="${cp.discountType.name() == 'FIXED'}">
+                                                <span th:text="${formatVND.formatVND(cp.discountValue)}"></span>₫ OFF
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-success" onclick="event.stopPropagation()">
+                                        <i class="fas fa-check"></i> Chọn
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty Cart -->
+    <div th:if="${cartItems == null || cartItems.size() == 0}" class="container py-5">
+        <div class="order-summary">
+            <div class="empty-cart">
+                <i class="fas fa-shopping-cart"></i>
+                <h3>Giỏ hàng trống</h3>
+                <p class="text-muted mb-4">Bạn chưa thêm sản phẩm nào vào giỏ hàng</p>
+                <a th:href="@{/}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-arrow-left"></i> Tiếp tục mua sắm
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-5">
+        <p>&copy; 2024 BookPlace - Cửa hàng sách trực tuyến. Tất cả quyền được bảo lưu.</p>
+    </footer>
+
+    <script th:inline="javascript">
+        // Format currency to Vietnamese standard
+        function formatCurrency(value) {
+            const num = Math.round(value);
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+
+        var totalAmount = /*[[${totalAmount}]]*/ 0;
+
+        // Check Coupon
+        document.getElementById('checkCouponBtn')?.addEventListener('click', function() {
+            const code = document.getElementById('couponCode').value.trim();
+            if (!code) {
+                alert('Vui lòng nhập mã giảm giá');
+                return;
+            }
+
+            fetch('/coupons/api/check/' + encodeURIComponent(code))
+                .then(res => res.json())
+                .then(data => {
+                    const msg = document.getElementById('couponMsg');
+                    if (data.valid) {
+                        const total = totalAmount || 0;
+                        let discount = 0;
+                        if (data.discountType === 'PERCENTAGE') {
+                            discount = total * (data.discountValue / 100.0);
+                        } else {
+                            discount = Math.min(data.discountValue, total);
+                        }
+                        updatePriceDisplay(discount, total - discount);
+                        msg.textContent = '✓ Mã hợp lệ: ' + (data.discountType === 'PERCENTAGE' ? data.discountValue + '%' : data.discountValue + '₫');
+                        msg.className = 'form-text text-success fw-bold';
+                    } else {
+                        msg.textContent = '✗ ' + (data.message || 'Mã không hợp lệ');
+                        msg.className = 'form-text text-danger fw-bold';
+                        hidePriceDisplay();
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById('couponMsg').textContent = 'Lỗi khi kiểm tra mã';
+                    document.getElementById('couponMsg').className = 'form-text text-danger';
+                });
+        });
+
+        function selectCoupon(element, code) {
+            document.getElementById('couponCode').value = code;
+            
+            fetch('/coupons/api/check/' + encodeURIComponent(code))
+                .then(res => res.json())
+                .then(data => {
+                    const total = totalAmount || 0;
+                    if (data.valid) {
+                        let discount = 0;
+                        if (data.discountType === 'PERCENTAGE') {
+                            discount = total * (data.discountValue / 100.0);
+                        } else {
+                            discount = Math.min(data.discountValue, total);
+                        }
+                        updatePriceDisplay(discount, total - discount);
+                        document.getElementById('couponMsg').textContent = '✓ Mã ' + code + ' đã được áp dụng';
+                        document.getElementById('couponMsg').className = 'form-text text-success fw-bold';
+                    }
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('couponModal'));
+                    if (modal) modal.hide();
+                });
+        }
+
+        function updatePriceDisplay(discount, finalAmount) {
+            document.getElementById('discountAmountSpan').textContent = formatCurrency(discount);
+            document.getElementById('finalAmountSpan').textContent = formatCurrency(finalAmount);
+            document.getElementById('discountRow').classList.remove('d-none');
+            document.getElementById('finalRow').classList.remove('d-none');
+        }
+
+        function hidePriceDisplay() {
+            document.getElementById('discountRow').classList.add('d-none');
+            document.getElementById('finalRow').classList.add('d-none');
+        }
+    </script>
+</body>
+</html>

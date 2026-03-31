@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <title>Quản lý mã giảm giá - Admin</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+    <div th:replace="~{fragments/navbar :: body}"></div>
+
+    <div class="container-fluid mt-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <h2>🎁 Quản lý mã giảm giá</h2>
+            </div>
+            <div class="col-md-6 text-end">
+                <a href="/admin/products" class="btn btn-secondary">← Quay lại</a>
+            </div>
+        </div>
+
+        <!-- Alert Messages -->
+        <div th:if="${message}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${message}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row">
+            <!-- Coupon Distribution -->
+            <div class="col-md-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">📤 Phát hành mã giảm giá</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <strong>💡 Thông tin:</strong>
+                            <ul class="mb-0">
+                                <li>Phát tặng mã giảm giá ngẫu nhiên cho <strong>tất cả tài khoản</strong></li>
+                                <li>Loại giảm: <strong>10-20%</strong> hoặc <strong>10k-40k VND</strong></li>
+                                <li>Mỗi lần phát, mỗi user được <strong>một mã duy nhất</strong></li>
+                                <li>Mã hợp lệ trong <strong>15 ngày</strong></li>
+                            </ul>
+                        </div>
+
+                        <form method="post" action="/admin/coupons/distribute-random" 
+                              onsubmit="return confirm('Bạn chắc chắn muốn phát mã cho tất cả user?');">
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                <i class="fas fa-rocket"></i> Phát mã ngẫu nhiên cho tất cả user
+                            </button>
+                        </form>
+
+                        <div class="alert alert-warning mt-3">
+                            ⚠️ <strong>Chú ý:</strong> Hành động này không thể hoàn tác. Hãy kiểm tra kỹ trước khi thực hiện.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Distribution History -->
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0">📊 Lịch sử phát hành</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            ℹ️ Chức năng theo dõi lịch sử sẽ được thêm vào trong tương lai.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics & Info -->
+            <div class="col-md-4">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">📈 Thống kê</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <small class="text-muted">Tổng tài khoản</small>
+                                <p class="display-6 mb-0">--</p>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <small class="text-muted">Mã đang hoạt động</small>
+                                <p class="display-6 mb-0">--</p>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <small class="text-muted">Mã đã sử dụng</small>
+                                <p class="display-6 mb-0">--</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">⚙️ Cấu hình</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <strong>Mã chào mừng:</strong> 20% cho user mới
+                            </li>
+                            <li class="mb-2">
+                                <strong>Hạn mã:</strong> 15-30 ngày
+                            </li>
+                            <li>
+                                <strong>Loại mã:</strong> % hoặc tiền
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>My Orders</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+    <div th:replace="~{fragments/navbar :: body}"></div>
+
+    <div class="container mt-5">
+        <h2>Đơn hàng của tôi</h2>
+
+        <div th:if="${orders != null && !orders.isEmpty()}">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Mã đơn hàng</th>
+                        <th>Ngày</th>
+                        <th>Tổng cộng</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="order : ${orders}">
+                        <td th:text="${order.id}"></td>
+                        <td th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy')}"></td>
+                        <td><span th:text="${formatVND.formatVND(order.totalAmount)}"></span>₫</td>
+                        <td>
+                            <!-- Payment status -->
+                            <span class="badge"
+                                  th:classappend="${order.paymentMethod == 'BANK_TRANSFER' && order.status == 'CONFIRMED' ? 'bg-success' : order.paymentMethod == 'BANK_TRANSFER' && order.status == 'SHIPPED' ? 'bg-success' : order.paymentMethod == 'BANK_TRANSFER' && order.status == 'DELIVERED' ? 'bg-success' : 'bg-warning'}"
+                                  th:text="${order.paymentMethod == 'BANK_TRANSFER' && (order.status == 'CONFIRMED' || order.status == 'SHIPPED' || order.status == 'DELIVERED') ? 'Đã thanh toán' : 'Chưa thanh toán'}">
+                            </span>
+                            <!-- Delivery status -->
+                            <span class="badge"
+                                  th:classappend="${order.status == 'DELIVERED' ? 'bg-success' : order.status == 'SHIPPED' ? 'bg-info' : 'bg-secondary'}"
+                                  th:text="${order.status == 'DELIVERED' ? 'Đã giao' : order.status == 'SHIPPED' ? 'Đang giao' : 'Chưa giao'}">
+                            </span>
+                        </td>
+                        <td>
+                            <a th:href="@{/order/{id}(id=${order.id})}" class="btn btn-sm btn-primary">Xem</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${orders == null || orders.isEmpty()}" class="alert alert-info">
+            Bạn chưa có đơn hàng nào. <a th:href="@{/}">Bắt đầu mua sách</a>
+        </div>
+
+        <a th:href="@{/}" class="btn btn-secondary mt-3">Quay lại trang chủ</a>
+    </div>
+</body>
+</html>

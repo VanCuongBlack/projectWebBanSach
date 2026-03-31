@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Thanh toán</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+    <div th:replace="~{fragments/navbar :: body}"></div>
+
+    <div class="container mt-5">
+        <h2>Thanh toán</h2>
+
+        <form method="post" action="#" th:action="@{/order/create}">
+            <div class="row">
+                <div class="col-md-6">
+                    <h4>Thông tin giao hàng</h4>
+                    <div class="mb-3">
+                        <label for="fullName" class="form-label">Họ và tên *</label>
+                        <input type="text" class="form-control" id="fullName" name="fullName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email *</label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">Số điện thoại *</label>
+                        <input type="tel" class="form-control" id="phone" name="phone" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="address" class="form-label">Địa chỉ *</label>
+                        <textarea class="form-control" id="address" name="address" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Hình thức thanh toán *</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="paymentMethod" id="paymentCOD" value="COD" checked>
+                            <label class="form-check-label" for="paymentCOD">
+                                Thanh toán trực tiếp khi nhận hàng (COD)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="paymentMethod" id="paymentBank" value="BANK_TRANSFER">
+                            <label class="form-check-label" for="paymentBank">
+                                Chuyển khoản VNPay (QR Code)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h4>Tóm tắt đơn hàng</h4>
+                    <div th:if="${cartItems != null && cartItems.size() > 0}">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Tên sách</th>
+                                    <th>Giá</th>
+                                    <th>Số lượng</th>
+                                    <th>Tổng</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="item : ${cartItems}">
+                                    <td th:text="${item.product.name}"></td>
+                                    <td><span th:text="${formatVND.formatVND(item.product.price)}"></span>₫</td>
+                                    <td th:text="${item.quantity}"></td>
+                                    <td><span th:text="${formatVND.formatVND(item.product.price * item.quantity)}"></span>₫</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <hr>
+                        <div class="mb-3">
+                        <label for="couponCode" class="form-label">Mã giảm giá</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="couponCode" name="couponCode"
+                                   th:value="${couponCode}" placeholder="Nhập mã nếu có">
+                                                        <button type="button" class="btn btn-outline-secondary" id="checkCouponBtn">Kiểm tra</button>
+                                                        <button type="button" class="btn btn-outline-primary" id="openCouponModalBtn" data-bs-toggle="modal" data-bs-target="#couponModal">Xem kho mã</button>
+                        </div>
+                        <small id="couponMsg" class="form-text text-muted"></small>
+                    </div>
+                                        <!-- Coupon Modal -->
+                                        <div class="modal fade" id="couponModal" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog modal-dialog-centered">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Kho mã giảm giá</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div th:if="${validCoupons == null || validCoupons.isEmpty()}" class="alert alert-secondary">Bạn không có mã khả dụng</div>
+                                                        <div th:each="cp : ${validCoupons}">
+                                                            <div class="d-flex justify-content-between align-items-center mb-2 p-2 border rounded">
+                                                                <div>
+                                                                    <strong th:text="${cp.code}"></strong>
+                                                                    <div class="text-muted small" th:text="${cp.discountType.name() == 'PERCENTAGE' ? cp.discountValue + '%' : (formatVND.formatVND(cp.discountValue) + '₫')}"></div>
+                                                                </div>
+                                                                <div>
+                                                                    <button type="button" class="btn btn-sm btn-success select-coupon" th:data-code="${cp.code}">Chọn</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                    <div class="alert alert-info">
+                        <h5>Tổng cộng: <span id="totalAmountSpan" th:text="${formatVND.formatVND(totalAmount)}"></span> ₫</h5>
+                        <h5 id="discountRow" th:classappend="${discountAmount > 0} ? '' : ' d-none'" class="text-success">Giảm: -<span id="discountAmountSpan" th:text="${formatVND.formatVND(discountAmount)}"></span> ₫</h5>
+                        <h5 id="finalRow" th:classappend="${discountAmount > 0} ? '' : ' d-none'" class="fw-bold">Tổng cuối: <span id="finalAmountSpan" th:text="${formatVND.formatVND(finalAmount)}"></span> ₫</h5>
+                    </div>
+                    </div>
+                    <div th:if="${cartItems == null || cartItems.size() == 0}" class="alert alert-warning">
+                        Giỏ hàng của bạn trống
+                    </div>
+                    <a th:href="@{/cart}" class="btn btn-secondary">Quay lại giỏ hàng</a>
+                    <button type="submit" class="btn btn-success btn-lg mt-3">Xác nhận đơn hàng</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    <script th:inline="javascript">
+        // Format currency to Vietnamese standard (e.g., 500.000)
+        function formatCurrency(value) {
+            const num = Math.round(value);
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+        
+        var totalAmount = /*[[${totalAmount}]]*/ 0;
+
+        document.getElementById('checkCouponBtn').addEventListener('click', function() {
+            const code = document.getElementById('couponCode').value.trim();
+            if (!code) return;
+            fetch('/coupons/api/check/' + encodeURIComponent(code))
+                .then(res => res.json())
+                .then(data => {
+                    const msg = document.getElementById('couponMsg');
+                    if (data.valid) {
+                                const total = totalAmount || 0;
+                                let discount = 0;
+                                if (data.discountType === 'PERCENTAGE') {
+                                    discount = total * (data.discountValue / 100.0);
+                                } else {
+                                    discount = Math.min(data.discountValue, total);
+                                }
+                                // update DOM
+                                const discountRow = document.getElementById('discountRow');
+                                const finalRow = document.getElementById('finalRow');
+                                const discountSpan = document.getElementById('discountAmountSpan');
+                                const finalSpan = document.getElementById('finalAmountSpan');
+                                if (discountRow) discountRow.classList.remove('d-none');
+                                if (finalRow) finalRow.classList.remove('d-none');
+                                if (discountSpan) discountSpan.textContent = formatCurrency(discount);
+                                if (finalSpan) finalSpan.textContent = formatCurrency(total - discount);
+                                msg.textContent = 'Mã hợp lệ: ' + (data.discountType === 'PERCENTAGE' ? data.discountValue + '%' : data.discountValue + '₫');
+                                msg.className = 'form-text text-success';
+                            } else {
+                                msg.textContent = data.message;
+                                msg.className = 'form-text text-danger';
+                                // hide discount rows
+                                const discountRow = document.getElementById('discountRow');
+                                const finalRow = document.getElementById('finalRow');
+                                if (discountRow) discountRow.classList.add('d-none');
+                                if (finalRow) finalRow.classList.add('d-none');
+                            }
+                });
+        });
+
+        // Handle selecting a coupon from modal
+        document.addEventListener('click', function(e) {
+            if (e.target && e.target.classList.contains('select-coupon')) {
+                const code = e.target.getAttribute('data-code');
+                document.getElementById('couponCode').value = code;
+                // trigger check to show discount
+                fetch('/coupons/api/check/' + encodeURIComponent(code))
+                    .then(res => res.json())
+                    .then(data => {
+                        const msg = document.getElementById('couponMsg');
+                        const total = totalAmount || 0;
+                        if (data.valid) {
+                            let discount = 0;
+                            if (data.discountType === 'PERCENTAGE') {
+                                discount = total * (data.discountValue / 100.0);
+                            } else {
+                                discount = Math.min(data.discountValue, total);
+                            }
+                            msg.textContent = 'Đã chọn: ' + code + ' — Giảm khoảng: ' + Math.round(discount) + ' ₫';
+                            msg.className = 'form-text text-success';
+                            // update DOM values
+                            const discountRow = document.getElementById('discountRow');
+                            const finalRow = document.getElementById('finalRow');
+                            const discountSpan = document.getElementById('discountAmountSpan');
+                            const finalSpan = document.getElementById('finalAmountSpan');
+                            if (discountRow) discountRow.classList.remove('d-none');
+                            if (finalRow) finalRow.classList.remove('d-none');
+                            if (discountSpan) discountSpan.textContent = formatCurrency(discount);
+                            if (finalSpan) finalSpan.textContent = formatCurrency(total - discount);
+                        } else {
+                            msg.textContent = data.message;
+                            msg.className = 'form-text text-danger';
+                            const discountRow = document.getElementById('discountRow');
+                            const finalRow = document.getElementById('finalRow');
+                            if (discountRow) discountRow.classList.add('d-none');
+                            if (finalRow) finalRow.classList.add('d-none');
+                        }
+                        // close modal
+                        var modalEl = document.getElementById('couponModal');
+                        var modal = bootstrap.Modal.getInstance(modalEl);
+                        if (modal) modal.hide();
+                    });
+            }
+        });
+    </script>
+</body>
+</html>

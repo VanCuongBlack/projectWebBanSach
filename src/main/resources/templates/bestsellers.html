@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <title>Top 5 Sách Bán Chạy - Cửa hàng sách</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        .product-card { transition: transform 0.2s; }
+        .product-card:hover { transform: translateY(-5px); }
+        .hero { background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%); color: #333; padding: 60px 0; }
+        .rank-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+            z-index: 10;
+        }
+        .rank-1 { background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); color: white; }
+        .rank-2 { background: linear-gradient(135deg, #C0C0C0 0%, #808080 100%); color: white; }
+        .rank-3 { background: linear-gradient(135deg, #CD7F32 0%, #8B4513 100%); color: white; }
+        .rank-4 { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .rank-5 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .product-card-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="~{fragments/navbar :: body}"></div>
+
+    <div class="hero">
+        <div class="container text-center">
+            <h1>⭐ Top 5 Sách Bán Chạy Tuần Này</h1>
+            <p class="lead">Những cuốn sách được nhiều bạn yêu thích và mua nhất</p>
+        </div>
+    </div>
+
+    <div class="container mt-5 mb-5">
+        <!-- Quick Filter -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title mb-3">🔍 Lọc theo danh mục</h5>
+                <form method="get" action="/bestsellers" class="row g-3">
+                    <div class="col-md-6">
+                        <label for="categorySelect" class="form-label">Danh mục</label>
+                        <select class="form-select" id="categorySelect" name="category">
+                            <option value="">-- Tất cả danh mục --</option>
+                            <option th:each="cat : ${categories}" 
+                                    th:value="${cat}"
+                                    th:text="${cat}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">Lọc</button>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <a href="/bestsellers" class="btn btn-outline-secondary w-100">Xem tất cả</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Top 5 Bestsellers -->
+        <div th:if="${bestsellers.isEmpty()}" class="alert alert-info" role="alert">
+            ❌ Chưa có dữ liệu sách bán chạy
+        </div>
+
+        <div th:unless="${bestsellers.isEmpty()}" class="row">
+            <div class="col-md-6 product-card-wrapper" th:each="p, iterStat : ${bestsellers}">
+                <div class="rank-badge" th:classappend="${'rank-' + (iterStat.index + 1)}">
+                    <span th:text="${iterStat.index + 1}"></span>
+                </div>
+                
+                <div class="card product-card h-100 shadow-lg">
+                    <!-- Product Image Section -->
+                    <div class="card-img-top text-center p-4" style="background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); position: relative;">
+                        <img th:if="${p.imageUrl != null && p.imageUrl != ''}"
+                             th:src="${p.imageUrl}"
+                             alt="Cover"
+                             class="img-fluid"
+                             style="max-height:300px; object-fit:contain;">
+                        <div th:if="${p.imageUrl == null || p.imageUrl == ''}" 
+                             class="text-muted d-flex align-items-center justify-content-center" 
+                             style="height:300px;">No image</div>
+                    </div>
+
+                    <!-- Product Info Section -->
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span th:if="${p.category}" class="badge bg-info" th:text="${p.category}"></span>
+                            <span class="badge bg-warning text-dark">🔥 Bán chạy</span>
+                        </div>
+                        
+                        <h4 class="card-title mb-2" th:text="${p.name}"></h4>
+                        
+                        <p class="card-text text-muted mb-3" th:text="${p.description}"></p>
+
+                        <!-- Price Section -->
+                        <div class="alert alert-success mb-3" role="alert">
+                            <h5 class="mb-0">
+                                <strong><span th:text="${formatVND.formatVND(p.price)}"></span></strong>
+                                <strong>₫</strong>
+                            </h5>
+                        </div>
+
+                        <!-- Stock Status -->
+                        <p class="card-text mb-3">
+                            <strong>Tình trạng:</strong>
+                            <span th:if="${p.quantity > 0}" class="badge bg-success">Còn hàng ([[${p.quantity}]] cuốn)</span>
+                            <span th:if="${p.quantity == 0}" class="badge bg-danger">Hết hàng</span>
+                        </p>
+
+                        <!-- Rating & Sales -->
+                        <div class="mb-3">
+                            <div class="mb-2">
+                                <strong>Đánh giá:</strong>
+                                <span class="text-warning">
+                                    <span th:each="i : ${#numbers.sequence(1, 5)}" 
+                                          th:classappend="${i <= p.rating} ? 'fas fa-star' : 'far fa-star'">★</span>
+                                </span>
+                                <span th:if="${p.rating > 0}" th:text="${#numbers.formatDecimal(p.rating, 1, 1)} + '/5'"></span>
+                                <span th:if="${p.rating == 0}">Chưa có đánh giá</span>
+                            </div>
+                            <div>
+                                <strong>💰 Lượt bán:</strong>
+                                <span class="badge bg-success" th:text="${p.salesCount} + ' cuốn'"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="card-footer bg-white border-top">
+                        <a th:href="@{/product/{id}(id=${p.id})}" class="btn btn-primary w-100 mb-2">
+                            🔍 Xem chi tiết
+                        </a>
+                        <button class="btn btn-success w-100" sec:authorize="isAuthenticated()" data-bs-toggle="modal" data-bs-target="#cartModal" th:onclick="'addToCart(' + ${p.id} + ')'">
+                            🛒 Thêm vào giỏ hàng
+                        </button>
+                        <button class="btn btn-warning w-100" sec:authorize="!isAuthenticated()">
+                            <a href="/login" style="text-decoration: none; color: white;">🔐 Đăng nhập để mua</a>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back to Home -->
+        <div class="mt-5 text-center">
+            <a href="/" class="btn btn-outline-primary btn-lg">
+                ← Quay lại Trang chủ
+            </a>
+        </div>
+    </div>
+
+    <!-- Simple Add To Cart Modal (if implemented) -->
+    <div class="modal fade" id="cartModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Thêm vào giỏ hàng</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="qty" class="form-label">Số lượng:</label>
+                    <input type="number" id="qty" class="form-control" value="1" min="1">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-success" onclick="submitAddToCart()">Thêm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function addToCart(productId) {
+            // Placeholder - will be connected to actual cart functionality
+            console.log('Adding product ' + productId + ' to cart');
+        }
+        function submitAddToCart() {
+            // Placeholder - will be connected to actual cart functionality
+            alert('Chức năng giỏ hàng sẽ được cập nhật');
+        }
+    </script>
+
+    <!-- Footer can be added here -->
+    <footer class="mt-5 py-4 bg-light text-center">
+        <p class="text-muted">© 2024 Cửa hàng sách online - Tất cả quyền được bảo lưu</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <title>Trang chủ - BookPlace</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+    <div th:replace="~{fragments/navbar :: body}"></div>
+
+    <!-- HERO SECTION -->
+    <section class="hero">
+        <div class="container text-center">
+            <h1><i class="fas fa-book-open"></i> Chào mừng đến BookPlace</h1>
+            <p class="lead" sec:authorize="isAuthenticated()">Xin chào, <span sec:authentication="name"></span>! 👋</p>
+            <p class="lead" sec:authorize="isAnonymous()">Khám phá thế giới sách đầy màu sắc</p>
+        </div>
+    </section>
+
+    <div class="container py-5">
+        <!-- SEARCH & FILTER SECTION -->
+        <div class="search-card">
+            <h5><i class="fas fa-filter"></i> Tìm kiếm và lọc sách</h5>
+            <form method="get" action="/" class="row g-3">
+                <!-- Search by name -->
+                <div class="col-md-4">
+                    <label for="searchInput" class="form-label">Tên sách</label>
+                    <input 
+                        type="text" 
+                        class="form-control" 
+                        id="searchInput" 
+                        name="search" 
+                        placeholder="Nhập tên sách cần tìm..."
+                        th:value="${search}">
+                </div>
+
+                <!-- Filter by category -->
+                <div class="col-md-3">
+                    <label for="categorySelect" class="form-label">Danh mục</label>
+                    <select class="form-select" id="categorySelect" name="category">
+                        <option value="">-- Tất cả danh mục --</option>
+                        <option th:each="cat : ${categories}" 
+                                th:value="${cat}"
+                                th:text="${cat}"
+                                th:selected="${selectedCategory == cat}"></option>
+                    </select>
+                </div>
+
+                <!-- Sort options -->
+                <div class="col-md-3">
+                    <label for="sortSelect" class="form-label">Sắp xếp theo</label>
+                    <select class="form-select" id="sortSelect" name="sort">
+                        <option value="default" th:selected="${selectedSort == 'default' || selectedSort == null}">-- Mặc định --</option>
+                        <option value="price_asc" th:selected="${selectedSort == 'price_asc'}"><i class="fas fa-arrow-up"></i> Giá: Thấp đến Cao</option>
+                        <option value="price_desc" th:selected="${selectedSort == 'price_desc'}"><i class="fas fa-arrow-down"></i> Giá: Cao đến Thấp</option>
+                        <option value="bestseller" th:selected="${selectedSort == 'bestseller'}"><i class="fas fa-fire"></i> Bán chạy nhất</option>
+                    </select>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> Tìm kiếm
+                    </button>
+                </div>
+                
+                <!-- Reset Button -->
+                <div class="col-12">
+                    <a href="/" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-redo"></i> Xóa bộ lọc
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- FEATURED/BESTSELLING SECTION -->
+        <div class="featured-card mb-5">
+            <i class="fas fa-star"></i>
+            <h3>Sách Bán Chạy Tuần Này</h3>
+            <p>Khám phá những cuốn sách được yêu thích nhất của tuần - được lựa chọn bởi hàng nghìn độc giả</p>
+            <a href="/bestsellers" class="btn btn-light">
+                <i class="fas fa-arrow-right"></i> Xem Top Sách Bán Chạy
+            </a>
+        </div>
+
+        <!-- ALL PRODUCTS SECTION -->
+        <div>
+            <h3 class="mb-4">
+                <i class="fas fa-book"></i> 
+                <span th:if="${not products.isEmpty()}">Tìm thấy [[${products.size()}]] cuốn sách</span>
+                <span th:if="${products.isEmpty()}">Kết quả tìm kiếm</span>
+            </h3>
+            
+            <!-- Empty Result -->
+            <div th:if="${products.isEmpty()}" class="alert alert-info d-flex align-items-center" role="alert">
+                <i class="fas fa-info-circle me-3"></i>
+                <span>Không tìm thấy sách nào phù hợp với tiêu chí tìm kiếm của bạn. Vui lòng thử lại!</span>
+            </div>
+            
+            <!-- Products Grid -->
+            <div class="row g-4" th:unless="${products.isEmpty()}">
+                <div class="col-lg-3 col-md-6" th:each="p : ${products}">
+                    <div class="product-card">
+                        <!-- Product Image -->
+                        <div class="product-image-wrapper">
+                            <img th:if="${p.imageUrl != null && p.imageUrl != ''}"
+                                 th:src="${p.imageUrl}"
+                                 alt="[[${p.name}]]"
+                                 class="img-fluid">
+                            <div th:if="${p.imageUrl == null || p.imageUrl == ''}" class="text-muted w-100" style="display:flex; align-items:center; justify-content:center;">
+                                <i class="fas fa-book fa-3x" style="opacity: 0.3;"></i>
+                            </div>
+                            
+                            <!-- Stock Badge -->
+                            <div class="product-badge">
+                                <span th:if="${p.quantity > 0}" class="badge bg-success">
+                                    <i class="fas fa-check-circle"></i> Còn hàng
+                                </span>
+                                <span th:if="${p.quantity == 0}" class="badge bg-danger">
+                                    <i class="fas fa-times-circle"></i> Hết hàng
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- Product Info -->
+                        <div class="card-body">
+                            <!-- Category -->
+                            <span th:if="${p.category}" class="badge bg-info mb-2">
+                                <i class="fas fa-tag"></i> [[${p.category}]]
+                            </span>
+                            
+                            <!-- Product Name -->
+                            <h5 class="product-card h5 mt-2">[[${p.name}]]</h5>
+                            
+                            <!-- Description -->
+                            <p class="product-description">[[${p.description}]]</p>
+                            
+                            <!-- Price -->
+                            <p class="product-price">
+                                <span th:text="${formatVND.formatVND(p.price)}"></span>₫
+                            </p>
+                            
+                            <!-- Rating -->
+                            <div class="product-rating">
+                                <div class="stars">
+                                    <span th:each="i : ${#numbers.sequence(1, 5)}" 
+                                          th:classappend="${i <= p.rating} ? 'fas' : 'far'"
+                                          class="fa-star"></span>
+                                </div>
+                                <span th:if="${p.rating > 0}">([[${#numbers.formatDecimal(p.rating, 1, 1)}]]/5)</span>
+                                <span th:if="${p.rating == 0}" class="text-muted">Chưa có đánh giá</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Actions -->
+                        <div class="product-actions">
+                            <a th:href="@{/product/{id}(id=${p.id})}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-eye"></i> Chi tiết
+                            </a>
+                            <button th:if="${p.quantity > 0}" class="btn btn-success btn-sm" onclick="addToCart([[${p.id}]])">
+                                <i class="fas fa-shopping-cart"></i> Thêm
+                            </button>
+                            <button th:if="${p.quantity == 0}" class="btn btn-secondary btn-sm disabled">
+                                <i class="fas fa-ban"></i> Hết hàng
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            <nav th:if="${totalPages > 1}" class="mt-5">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item" th:classappend="${currentPage == 1} ? 'disabled' : ''">
+                        <a class="page-link" th:href="@{/?page=1}" th:if="${currentPage > 1}">
+                            <i class="fas fa-chevron-left"></i> Đầu tiên
+                        </a>
+                        <span class="page-link" th:if="${currentPage == 1}">
+                            <i class="fas fa-chevron-left"></i> Đầu tiên
+                        </span>
+                    </li>
+                    
+                    <li class="page-item" th:each="i : ${#numbers.sequence(1, totalPages)}" th:classappend="${i == currentPage} ? 'active' : ''">
+                        <a class="page-link" th:href="@{/?page=${i}}" th:if="${i != currentPage}" th:text="${i}"></a>
+                        <span class="page-link" th:if="${i == currentPage}" th:text="${i}"></span>
+                    </li>
+                    
+                    <li class="page-item" th:classappend="${currentPage == totalPages} ? 'disabled' : ''">
+                        <a class="page-link" th:href="@{/?page=${totalPages}}" th:if="${currentPage < totalPages}">
+                            Cuối cùng <i class="fas fa-chevron-right"></i>
+                        </a>
+                        <span class="page-link" th:if="${currentPage == totalPages}">
+                            Cuối cùng <i class="fas fa-chevron-right"></i>
+                        </span>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-5">
+        <p>&copy; 2024 BookPlace - Cửa hàng sách trực tuyến. Tất cả quyền được bảo lưu.</p>
+    </footer>
+
+    <script>
+        function addToCart(productId) {
+            if (!confirm('Thêm sách này vào giỏ hàng?')) return;
+            
+            fetch('/cart/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="_csrf"]')?.content || ''
+                },
+                body: JSON.stringify({ productId: productId, quantity: 1 })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ Đã thêm vào giỏ hàng!');
+                    location.reload();
+                } else {
+                    alert('❌ Lỗi: ' + (data.message || 'Không thể thêm vào giỏ hàng'));
+                }
+            })
+            .catch(err => console.error('Lỗi:', err));
+        }
+    </script>
+</body>
+</html>

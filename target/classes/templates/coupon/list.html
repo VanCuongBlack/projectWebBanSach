@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <title>Mã giảm giá của tôi - Cửa hàng sách</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        .coupon-card {
+            border-left: 5px solid #667eea;
+            transition: transform 0.2s;
+        }
+        .coupon-card:hover {
+            transform: translateX(5px);
+        }
+        .coupon-badge {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .valid-badge {
+            color: #28a745;
+        }
+        .expired-badge {
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="~{fragments/navbar :: body}"></div>
+
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-md-8">
+                <h2 class="mb-4">🎁 Mã giảm giá của tôi</h2>
+
+                <!-- Stats -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card text-center bg-success text-white">
+                            <div class="card-body">
+                                <h5 class="card-title">Mã còn hiệu lực</h5>
+                                <p class="card-text display-4" th:text="${validCount}">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card text-center bg-info text-white">
+                            <div class="card-body">
+                                <h5 class="card-title">Tổng mã</h5>
+                                <p class="card-text display-4" th:text="${totalCount}">0</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coupons List -->
+                <div th:if="${allCoupons.isEmpty()}" class="alert alert-info">
+                    📦 Bạn chưa có mã giảm giá nào. Hãy tiếp tục mua sắm để nhận mã khuyến mãi!
+                </div>
+
+                <div th:each="coupon : ${allCoupons}" class="card coupon-card mb-3">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-3 text-center">
+                                <div class="coupon-badge"
+                                     th:classappend="${coupon.isValid()} ? 'valid-badge' : 'expired-badge'">
+                                    <span th:if="${coupon.discountType.name() == 'PERCENTAGE'}"
+                                          th:text="${#numbers.formatDecimal(coupon.discountValue, 1, 0)} + '%'"></span>
+                                    <span th:if="${coupon.discountType.name() == 'FIXED_AMOUNT'}"
+                                          th:text="'Giảm ' + ${formatVND.formatVND(coupon.discountValue)} + '₫'"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h5 class="mb-1">Mã: <code th:text="${coupon.code}"></code></h5>
+                                <small class="text-muted d-block">
+                                    Hết hạn: <span th:text="${#temporals.format(coupon.expiresAt, 'dd/MM/yyyy')}"></span>
+                                </small>
+                                <small class="text-muted d-block">
+                                    Cấp ngày: <span th:text="${#temporals.format(coupon.createdAt, 'dd/MM/yyyy')}"></span>
+                                </small>
+                            </div>
+                            <div class="col-md-3 text-end">
+                                <span th:if="${coupon.isValid()}" class="badge bg-success">✅ Còn hiệu lực</span>
+                                <span th:unless="${coupon.isValid()}" class="badge bg-danger">❌ Hết hạn</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">💡 Mẹo sử dụng mã</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <strong>📋 Sao chép mã:</strong> Bấm vào mã để sao chép
+                            </li>
+                            <li class="mb-2">
+                                <strong>🛒 Tại thanh toán:</strong> Dán mã vào ô "Mã giảm giá"
+                            </li>
+                            <li class="mb-2">
+                                <strong>⏰ Kiểm tra hạn:</strong> Chỉ dùng được trước khi hết hạn
+                            </li>
+                            <li>
+                                <strong>🎯 Một lần:</strong> Mỗi mã chỉ dùng được một lần
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card mt-3">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">🎉 Nhận mã mới</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">Hãy theo dõi thông báo để nhận mã giảm giá mới từ cửa hàng.</p>
+                        <a href="/notifications" class="btn btn-sm btn-outline-primary w-100">
+                            📬 Xem thông báo
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Copy coupon code to clipboard
+        document.querySelectorAll('code').forEach(code => {
+            code.style.cursor = 'pointer';
+            code.addEventListener('click', function() {
+                const text = this.textContent;
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('✅ Đã sao chép mã: ' + text);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
